@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>小鳥飛走了</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='30' fill='%23d4ecf8'/%3E%3Cpath d='M32 70 L10 58 L12 86Z' fill='%23f2a7ba'/%3E%3Ccircle cx='58' cy='66' r='36' fill='%23ffd1dc'/%3E%3Cpath d='M88 56 L110 66 L88 76Z' fill='%23f5b04c'/%3E%3Ccircle cx='60' cy='58' r='5' fill='%234b4566'/%3E%3Ccircle cx='82' cy='58' r='5' fill='%234b4566'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#6b4a3a; --sub:#a08572; --card:#fffaf3; --line:#ecd9c4;
+    --accent:#ec7f86; --accent-d:#c95e68; --title:#d9606a;
+    --s:1; --ox:0px; --oy:0px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:var(--ink);
+    background:#bfe2a6;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
+  button{touch-action:manipulation;font:inherit}
+  #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+  /* 固定 360x640 的畫面，多出來的地方由背景補滿 */
+  .stage{position:absolute;left:0;top:0;width:360px;height:640px;transform-origin:0 0;
+    transform:translate(var(--ox),var(--oy)) scale(var(--s))}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  .scene{position:absolute;left:0;top:0;width:360px;height:640px;overflow:visible;display:block}
+
+  .bob{animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+  .hop{animation:hop .6s ease-in-out infinite}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .shk.on{animation:shk .3s ease-in-out}
+  @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  .wl{transform-box:fill-box;transform-origin:100% 35%}
+  .wr{transform-box:fill-box;transform-origin:0% 35%}
+  .fly .wl{animation:flapL .15s ease-in-out infinite alternate}
+  .fly .wr{animation:flapR .15s ease-in-out infinite alternate}
+  @keyframes flapL{from{transform:rotate(20deg)}to{transform:rotate(-60deg)}}
+  @keyframes flapR{from{transform:rotate(-20deg)}to{transform:rotate(60deg)}}
+  .heart{animation:heart 2.2s ease-in infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes heart{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translateY(-50px) scale(1.1);opacity:0}}
+  .ring{animation:ring 1.1s ease-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes ring{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.5);opacity:0}}
+  .hand{animation:hand 1.1s ease-in-out infinite}
+  @keyframes hand{0%,100%{transform:translate(0,0)}50%{transform:translate(5px,7px)}}
+
+  .btn{
+    border:none;cursor:pointer;font-weight:bold;letter-spacing:2px;color:#fff;
+    background:var(--accent);padding:11px 30px;border-radius:999px;font-size:16px;
+    box-shadow:0 5px 0 var(--accent-d);transition:transform .1s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--accent-d)}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--line);border:2px solid var(--line)}
+  .btn.small{padding:7px 14px;font-size:14px;letter-spacing:1px}
+
+  /* 首頁 */
+  .ttl{position:absolute;left:0;right:0;top:58px;text-align:center;pointer-events:none}
+  .ttl h1{font-size:38px;letter-spacing:5px;color:var(--title);
+    text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff}
+  .sndbtn{width:38px;height:38px;border-radius:50%;background:#fff;border:2.5px solid var(--line);box-shadow:0 3px 0 var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+  .sndbtn svg{width:22px;height:22px}
+  .sndrow{position:absolute;right:12px;top:12px;display:flex;gap:6px;z-index:3}
+  .hudl{display:flex;gap:5px;align-items:center}
+  .hudl .sndbtn{width:34px;height:34px}
+  .hudl .sndbtn svg{width:20px;height:20px}
+  .ver{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:9px;letter-spacing:.5px;color:rgba(107,74,58,.5);pointer-events:none}
+  .card{position:absolute;left:12px;right:12px;bottom:16px;background:rgba(255,250,243,.97);
+    border:3px solid var(--line);border-radius:24px;padding:14px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.06)}
+  .story{font-size:14.5px;font-weight:bold;color:#8a5a3c;line-height:1.6;letter-spacing:1px}
+  .bestrow{margin:6px 0 12px;font-size:14px;color:var(--sub)}
+  .bestrow b{font-size:20px;color:var(--title);margin:0 3px}
+  .minirow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .chipbtn{cursor:pointer;display:flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--line);
+    border-radius:999px;padding:3px 12px 3px 6px;font-size:13px;font-weight:bold;color:var(--ink);box-shadow:0 3px 0 var(--line)}
+  .chipbtn svg{width:22px;height:22px}
+
+  /* 遊戲中 */
+  .hud{position:absolute;left:8px;right:8px;top:10px;display:flex;align-items:center;justify-content:space-between;gap:4px;pointer-events:none}
+  .hud > *{pointer-events:auto}
+  .pill{background:#fff;border:3px solid var(--line);border-radius:22px;padding:2px 8px 4px;text-align:center;box-shadow:0 4px 0 var(--line);min-width:74px}
+  .pill .l{font-size:11px;color:var(--sub);letter-spacing:2px;font-weight:bold}
+  .pill .n{font-size:21px;font-weight:bold;color:var(--title);line-height:1.05;font-variant-numeric:tabular-nums}
+  .pill .n small{font-size:12px;color:var(--sub);margin:0 2px}
+  .pill.ok .n{color:#5d9c4a}
+  #lvPill.mid .l{color:#5aa0c8} #lvPill.hard .l{color:#e0913a} #lvPill.hell .l{color:#d9534a}
+  #gSvg{touch-action:none}
+  .retry{position:absolute;right:12px;top:584px}
+
+  /* 過關 */
+  .endcard{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,250,243,.98);border:3px solid var(--line);border-radius:24px;
+    padding:12px 14px 14px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.06);opacity:0;transform:translateY(20px);transition:opacity .35s,transform .35s;pointer-events:none}
+  .endcard.on{opacity:1;transform:none;pointer-events:auto}
+  .endcard .eh{font-size:24px;font-weight:bold;color:var(--title);letter-spacing:4px}
+  .endcard .len{font-size:14px;color:var(--sub);margin:4px 0 10px}
+  .endcard .len b{font-size:22px;color:var(--title);margin:0 3px}
+  .endcard .len b.pf{color:#5d9c4a;font-size:20px}
+  .newrec{display:inline-block;background:#e8553f;color:#fff;font-size:11.5px;font-weight:bold;letter-spacing:1px;
+    border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:3px;animation:pop .4s .2s both}
+
+  /* 彈窗 */
+  .modal{position:fixed;inset:0;background:rgba(80,90,110,.35);display:none;z-index:80}
+  .modal.on{display:block}
+  .modal .stage{display:flex;align-items:center;justify-content:center;padding:14px}
+  .panel{background:var(--card);border:3px solid var(--line);border-radius:28px;padding:18px 14px;
+    text-align:center;width:100%;max-height:612px;overflow-y:auto;box-shadow:0 8px 0 var(--line);animation:pop .35s cubic-bezier(.3,1.6,.6,1);touch-action:pan-y}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .panel h2{color:var(--title);letter-spacing:3px;font-size:24px;margin:2px 0 4px}
+  .panel p{color:var(--sub);line-height:1.6;margin-bottom:10px;font-size:13.5px}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .lvgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}
+  .lv{cursor:pointer;background:#fff;border:2.5px solid var(--line);border-radius:16px;padding:4px 0 5px;display:flex;flex-direction:column;align-items:center;
+    box-shadow:0 3px 0 var(--line);color:var(--ink)}
+  .lv svg{width:26px;height:26px}
+  .lv b{font-size:14px;line-height:1.2}
+  .lv span{font-size:11px;color:var(--sub);font-weight:bold}
+  .lv span.pf{color:#5d9c4a}
+  .lv.next{border-color:var(--accent);background:#fff0f0;box-shadow:0 3px 0 var(--accent-d)}
+  .lv.next span{color:var(--accent-d)}
+  .certwrap svg{width:100%;height:auto;display:block}
+  .nameIn{width:82%;font-size:16px;padding:7px 12px;border:2.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);
+    text-align:center;margin-bottom:10px;outline:none;user-select:text;-webkit-user-select:text;font-weight:bold}
+  .nameIn:focus{border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="probe"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="#e6f5fc"/><circle cx="16" cy="16" r="2" fill="#e6f5fc"/></pattern>
+    <pattern id="cdots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="#f1dcc6"/><circle cx="16" cy="16" r="2" fill="#f1dcc6"/></pattern>
+  </defs>
+</svg>
+
+<div class="stage" id="main">
+  <!-- 首頁 -->
+  <section class="screen on" id="sTitle">
+    <svg class="scene" id="tSvg" viewBox="0 0 360 640"></svg>
+    <div class="ttl"><h1>小鳥飛走了</h1></div>
+    <div class="sndrow"><button class="sndbtn" id="musT" aria-label="音樂"></button><button class="sndbtn" id="sfxT" aria-label="音效"></button></div>
+    <div class="card">
+      <div class="story">小鳥擠成一團，飛不出去了！<br>點一下小鳥，讓牠們一隻一隻飛走吧。</div>
+      <div class="bestrow" id="bestRow"></div>
+      <button class="btn" id="startBtn">開始</button>
+      <div class="minirow"><button class="chipbtn" id="listBtn"><svg viewBox="0 0 40 40" id="chipNest"></svg>鳥巢</button><button class="chipbtn" id="certBtn" style="display:none"><svg viewBox="0 0 40 40"><rect x="7" y="6" width="26" height="30" rx="3" fill="#fff6e4" stroke="#e7b75a" stroke-width="2.5"/><circle cx="20" cy="18" r="6" fill="#ffd1dc"/><path d="M12 28 H28" stroke="#e7b75a" stroke-width="2.5" stroke-linecap="round"/></svg>證書</button></div>
+    </div>
+    <div class="ver">版本 2026.12.13 11:30</div>
+  </section>
+
+  <!-- 遊戲 -->
+  <section class="screen" id="sGame">
+    <svg class="scene" id="gSvg" viewBox="0 0 360 640">
+      <g id="gBg"></g><g id="gBirds"></g><g id="gHint"></g><g id="gMom"></g><g id="gFly"></g><g id="gFx"></g>
+    </svg>
+    <div class="hud">
+      <div class="hudl"><button class="btn ghost small" id="homeBtn">回首頁</button><button class="sndbtn" id="musG" aria-label="音樂"></button><button class="sndbtn" id="sfxG" aria-label="音效"></button></div>
+      <div class="pill" id="lvPill"><div class="l" id="lvTag">小鳥</div><div class="n"><small>第</small><span id="lvNum">1</span><small>關</small></div></div>
+      <div class="pill" id="cntPill"><div class="l">還有</div><div class="n"><span id="cntNum">0</span><small>隻</small></div></div>
+    </div>
+    <button class="btn ghost small retry" id="retryBtn">重來</button>
+    <div class="endcard" id="endCard"></div>
+  </section>
+</div>
+
+<!-- 鳥巢：關卡紀錄 -->
+<div class="modal" id="listModal"><div class="stage"><div class="panel">
+  <h2>鳥巢</h2>
+  <p>飛走過的小鳥都記在這裡，點一下可以再玩一次</p>
+  <div class="lvgrid" id="lvGrid"></div>
+  <div class="row"><button class="btn small" id="listClose">關閉</button></div>
+</div></div></div>
+
+<!-- 證書 -->
+<div class="modal" id="certModal"><div class="stage"><div class="panel">
+  <input class="nameIn" id="nameIn" maxlength="10" placeholder="寫上你的名字" autocomplete="off">
+  <div class="certwrap" id="certBox"></div>
+  <div class="row" style="margin-top:12px"><button class="btn small" id="certClose">關閉</button></div>
+</div></div></div>
+
+<script>
+{
+const $ = id=>document.getElementById(id);
+const DEMO=false;
+const KEY=DEMO?'bird-fly-demo':'bird-fly';
+const MAXLV=5000;
+const f1=v=>(+v).toFixed(1);
+const INK='#4b4566', BEAK='#f5b04c', BLUSH='#f7a9a0';
+
+/*GEN-START*/
+/* ================= 小鳥顏色：身體 / 翅膀尾巴 ================= */
+const BC=[
+  ['#ffd1dc','#f2a7ba'],['#b9defa','#8cc3ec'],['#ffe7a0','#f0c95e'],['#c8ebb4','#9fd488'],
+  ['#ddd0fb','#bba6ef'],['#ffd3ad','#f2b07c'],['#b8ece4','#8dd6ca'],['#f9c0b6','#ec9a8c']
+];
+/* 方向：0 上、1 右、2 下、3 左 */
+const DX=[0,1,0,-1], DY=[-1,0,1,0];
+function rng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const DIFF={easy:'小鳥',mid:'中等',hard:'困難',hell:'地獄'};
+/* 前 5 關簡單，第 6 關之後在中等到地獄之間隨機（固定種子） */
+function levelDiff(L){
+  if(L<=5) return 'easy';
+  const v=rng(L*104729+7)();
+  return v<.50?'mid':v<.92?'hard':'hell';
+}
+/* 關卡產生：反向放鳥。每放一隻，牠當下的前方一定是空的；
+   照放的相反順序點，就一定能全部飛走。小鳥只會變少，所以永遠不會死局。 */
+function genLevel(L){
+  const R=rng(L*7919+101), df=levelDiff(L);
+  const pick=(a,b)=>a+Math.floor(R()*(b-a+1));
+  let cols,rows,target;
+  if(df==='easy'){ [cols,rows,target]=[[4,4,4],[4,5,7],[5,5,10],[5,6,14],[6,6,19]][L-1]; }
+  else if(df==='mid'){ cols=6; rows=pick(7,8); target=Math.round(cols*rows*(.6+R()*.1)); }
+  else if(df==='hard'){ cols=7; rows=pick(8,9); target=Math.round(cols*rows*(.7+R()*.08)); }
+  else { cols=8; rows=10; target=Math.round(cols*rows*(.8+R()*.08)); }
+  const N=cols*rows, grid=new Array(N).fill(-1), birds=[];
+  const inB=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows;
+  const clear=(x,y,d)=>{ x+=DX[d]; y+=DY[d]; while(inB(x,y)){ if(grid[y*cols+x]>=0) return false; x+=DX[d]; y+=DY[d]; } return true; };
+  while(birds.length<target){
+    // 已經放好的小鳥，前方路線經過的格子；新的鳥優先擋在這些路上，而且偏好前方路線長的方向（之後比較容易被擋住）
+    const cover=new Array(N).fill(0);
+    for(const b of birds){ let x=b.x+DX[b.d], y=b.y+DY[b.d]; while(inB(x,y)){ cover[y*cols+x]++; x+=DX[b.d]; y+=DY[b.d]; } }
+    const cand=[]; let tot=0;
+    for(let c=0;c<N;c++){
+      if(grid[c]>=0) continue;
+      const x=c%cols, y=(c/cols)|0;
+      for(let d=0;d<4;d++) if(clear(x,y,d)){ let len=0,xx=x+DX[d],yy=y+DY[d]; while(inB(xx,yy)){ len++; xx+=DX[d]; yy+=DY[d]; } const w=(1+cover[c])*(1+cover[c])*(1+len); cand.push([c,d,w]); tot+=w; }
+    }
+    if(!cand.length) break;
+    let v=R()*tot, ch=cand[cand.length-1];
+    for(const q of cand){ v-=q[2]; if(v<=0){ ch=q; break; } }
+    const [c,d]=ch;
+    grid[c]=birds.length;
+    birds.push({x:c%cols, y:(c/cols)|0, d, ci:Math.floor(R()*BC.length)});
+  }
+  return {cols,rows,birds,df};
+}
+/*GEN-END*/
+
+/* ================= 小鳥畫法：原點在身體中心，臉永遠朝正面，嘴巴指出要飛的方向 ================= */
+function bird(r,d,ci,face){
+  const [c,k]=BC[ci%BC.length], dx=DX[d], dy=DY[d], px=-dy, py=dx;
+  const P=(x,y)=>`${f1(x*r)} ${f1(y*r)}`;
+  let s='';
+  // 尾巴（在嘴巴的反方向）
+  s+=`<path d="M${P(-dx*.5,-dy*.5)} L${P(-dx*1.2+px*.4,-dy*1.2+py*.4)} Q${P(-dx*1.42,-dy*1.42)} ${P(-dx*1.2-px*.4,-dy*1.2-py*.4)}Z" fill="${k}"/>`;
+  // 腳
+  if(d!==2) s+=`<path d="M${P(-.28,.8)} v${f1(.24*r)} M${P(.28,.8)} v${f1(.24*r)}" stroke="${BEAK}" stroke-width="${f1(Math.max(1.4,r*.11))}" stroke-linecap="round"/>`;
+  // 翅膀
+  s+=`<ellipse class="wl" cx="${f1(-.84*r)}" cy="${f1(.14*r)}" rx="${f1(.3*r)}" ry="${f1(.42*r)}" fill="${k}"/>
+    <ellipse class="wr" cx="${f1(.84*r)}" cy="${f1(.14*r)}" rx="${f1(.3*r)}" ry="${f1(.42*r)}" fill="${k}"/>`;
+  // 身體
+  s+=`<circle r="${f1(r)}" fill="${c}"/><ellipse cy="${f1(.36*r)}" rx="${f1(.56*r)}" ry="${f1(.42*r)}" fill="#fff8ef" opacity=".72"/>`;
+  // 呆毛
+  if(d===1||d===3) s+=`<path d="M${P(-.08,-.94)} q${f1(.02*r)} ${f1(-.34*r)} ${f1(.3*r)} ${f1(-.3*r)} q${f1(-.14*r)} ${f1(.1*r)} ${f1(-.1*r)} ${f1(.32*r)}Z" fill="${k}"/>`;
+  // 眼睛
+  const sx=dx*.12, sy=dy*.2, ex=.32, ey=-.1, ew=f1(Math.max(1.4,r*.08));
+  const L1=-ex+sx, R1=ex+sx, Y1=ey+sy;
+  if(face==='happy'){
+    s+=`<path d="M${P(L1-.12,Y1+.03)} q${f1(.12*r)} ${f1(-.15*r)} ${f1(.24*r)} 0 M${P(R1-.12,Y1+.03)} q${f1(.12*r)} ${f1(-.15*r)} ${f1(.24*r)} 0" fill="none" stroke="${INK}" stroke-width="${ew}" stroke-linecap="round"/>`;
+  }else if(face==='bad'){
+    s+=`<path d="M${P(L1-.1,Y1-.1)} l${f1(.17*r)} ${f1(.1*r)} l${f1(-.17*r)} ${f1(.1*r)} M${P(R1+.1,Y1-.1)} l${f1(-.17*r)} ${f1(.1*r)} l${f1(.17*r)} ${f1(.1*r)}" fill="none" stroke="${INK}" stroke-width="${ew}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }else{
+    s+=`<circle cx="${f1(L1*r)}" cy="${f1(Y1*r)}" r="${f1(.11*r)}" fill="${INK}"/><circle cx="${f1(R1*r)}" cy="${f1(Y1*r)}" r="${f1(.11*r)}" fill="${INK}"/>`;
+  }
+  // 腮紅
+  s+=`<ellipse cx="${f1((-.56+sx*.6)*r)}" cy="${f1((.13+sy)*r)}" rx="${f1(.15*r)}" ry="${f1(.09*r)}" fill="${BLUSH}"/>
+    <ellipse cx="${f1((.56+sx*.6)*r)}" cy="${f1((.13+sy)*r)}" rx="${f1(.15*r)}" ry="${f1(.09*r)}" fill="${BLUSH}"/>`;
+  // 嘴巴（方向）
+  const bk=dx?.8:.62, bx=dx*bk, by=dy*bk+(dx?.08:0);
+  s+=`<path d="M${P(bx+px*.3,by+py*.3)} L${P(bx+dx*.78,by+dy*.78)} L${P(bx-px*.3,by-py*.3)}Z" fill="#ffa726"/>
+    <path d="M${P(bx+px*.12+dx*.14,by+py*.12+dy*.14)} L${P(bx+dx*.5,by+dy*.5)}" stroke="#ffd180" stroke-width="${f1(Math.max(.8,r*.07))}" stroke-linecap="round" opacity=".8"/>`;
+  return s;
+}
+
+/* ================= 背景 ================= */
+function skyBG(groundY){
+  let s=`<rect x="-3000" y="-3000" width="6360" height="${3000+groundY}" fill="#d4ecf8"/>
+    <rect x="-3000" y="-3000" width="6360" height="${3000+groundY}" fill="url(#dots)"/>
+    <rect x="-3000" y="${groundY}" width="6360" height="3000" fill="#bfe2a6"/>
+    <rect x="-3000" y="${groundY}" width="6360" height="7" fill="#a8d58c"/>`;
+  for(let x=-40;x<420;x+=34) s+=`<path d="M${x} ${groundY+30} q4 -9 8 0 M${x+17} ${groundY+58} q4 -9 8 0" stroke="#9ccd80" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  return s;
+}
+const cloud=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#fff"><ellipse rx="32" ry="13"/><circle cx="-13" cy="-7" r="13"/><circle cx="10" cy="-11" r="16"/></g>`;
+function sun(x,y){
+  let s=`<g transform="translate(${x} ${y})">`;
+  for(let i=0;i<8;i++){ const a=i*Math.PI/4; s+=`<path d="M${f1(Math.cos(a)*32)} ${f1(Math.sin(a)*32)} L${f1(Math.cos(a)*41)} ${f1(Math.sin(a)*41)}" stroke="#ffd56b" stroke-width="5" stroke-linecap="round"/>`; }
+  s+=`<circle r="26" fill="#ffd56b"/><circle cx="-8" cy="-3" r="2.6" fill="${INK}"/><circle cx="8" cy="-3" r="2.6" fill="${INK}"/>
+    <path d="M-5 5 q5 4.5 10 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="-15" cy="5" rx="4.5" ry="2.8" fill="${BLUSH}"/><ellipse cx="15" cy="5" rx="4.5" ry="2.8" fill="${BLUSH}"/></g>`;
+  return s;
+}
+function nest(k){
+  return `<g transform="scale(${k})"><path d="M-34 -4 Q0 22 34 -4 Q31 19 0 21 Q-31 19 -34 -4Z" fill="#c98f55"/>
+    <path d="M-29 2 q10 6 18 0 M-8 8 q10 5 18 0 M12 3 q8 5 16 -2" stroke="#a8743f" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`;
+}
+
+/* ================= 首頁 ================= */
+function buildTitle(){
+  let s=skyBG(430)+sun(306,128)+cloud(70,118,.9)+cloud(220,206,.7);
+  // 電線桿和電線
+  s+=`<rect x="22" y="150" width="12" height="290" rx="5" fill="#c9a07a"/><rect x="8" y="168" width="40" height="8" rx="4" fill="#b88c64"/>`;
+  const wy=(y0,y1,ym,x)=>{ const t=(x-28)/(372-28); return (1-t)*(1-t)*y0+2*(1-t)*t*ym+t*t*y1; };
+  s+=`<path d="M28 172 Q200 ${2*232-(172+188)/2} 372 188" fill="none" stroke="#7d6a63" stroke-width="2.5"/>`;
+  const ym=2*232-(172+188)/2;
+  const sit=[[78,3,1],[118,1,4],[158,0,2],[200,1,0],[238,3,6],[276,2,3]];
+  sit.forEach(([x,d,ci],i)=>{ s+=`<g transform="translate(${x} ${f1(wy(172,188,ym,x)-19)})"><g class="bob" style="animation-delay:${-i*.4}s">${bird(16,d,ci,'ok')}</g></g>`; });
+  // 飛走的小鳥
+  s+=`<g transform="translate(286 248)"><g class="fly bob">${bird(15,1,5,'happy')}</g></g>
+    <g transform="translate(130 150)"><g class="fly bob" style="animation-delay:-1s">${bird(13,0,7,'happy')}</g></g>`;
+  // 地上的鳥巢
+  s+=`<g transform="translate(172 412)"><g transform="translate(0 -16)">${bird(19,1,0,'happy')}</g>${nest(1)}</g>`;
+  $('tSvg').innerHTML=s;
+  $('chipNest').innerHTML=`<g transform="translate(20 21)"><g transform="translate(0 -7)">${bird(8,1,2,'ok')}</g>${nest(.48)}</g>`;
+}
+
+/* ================= 存檔：單一 key，帶版本 v ================= */
+/* {v:1, c:已過到第幾關, r:每關最少撞到次數（一關一個字元，0-9a-z，"." 表示沒玩過）,
+    p:[關卡, 撞到次數, 已飛走的小鳥編號...], m:0 音樂關, f:0 音效關, ct:證書日期, n:名字} */
+function shortDate(){ const t=new Date(); return `${t.getFullYear()}/${t.getMonth()+1}/${t.getDate()}`; }
+function loadSave(){
+  let o=null; try{ o=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!o||typeof o!=='object') o={};
+  const s={c:Math.max(0,Math.min(MAXLV,+o.c||0)), r:typeof o.r==='string'?o.r:'', p:Array.isArray(o.p)&&o.p.length>=2?o.p:null,
+    m:o.m!==0, f:o.f!==0, ct:typeof o.ct==='string'?o.ct:'', n:typeof o.n==='string'?o.n:''};
+  if(DEMO&&!o.v){ const R=rng(5); s.c=MAXLV; s.r=Array.from({length:MAXLV},()=>Math.floor(R()*R()*4).toString(36)).join(''); s.ct=shortDate(); }
+  return s;
+}
+const S=loadSave();
+function persist(){
+  const o={v:1,c:S.c,r:S.r};
+  if(S.p) o.p=S.p;
+  if(!S.m) o.m=0;
+  if(!S.f) o.f=0;
+  if(S.ct) o.ct=S.ct;
+  if(S.n) o.n=S.n;
+  try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){}
+}
+function getRec(L){ const ch=S.r[L-1]; return (!ch||ch==='.')?null:parseInt(ch,36); }
+function setRec(L,v){ let r=S.r; while(r.length<L-1) r+='.'; S.r=r.slice(0,L-1)+Math.min(35,v).toString(36)+r.slice(L); }
+
+/* ================= 遊戲狀態 ================= */
+const AX=20, AY=84, AW=320, AH=466; // 小鳥可以站的範圍
+let mode='title', LV=1, G=null, alive=[], grid=[], removed=[], bumps=0, cs=40, bx=0, by=0, els=[], momTimer=0;
+
+function stageXY(e){
+  const st=getComputedStyle(document.documentElement);
+  const s=parseFloat(st.getPropertyValue('--s'))||1, ox=parseFloat(st.getPropertyValue('--ox'))||0, oy=parseFloat(st.getPropertyValue('--oy'))||0;
+  return {x:(e.clientX-ox)/s, y:(e.clientY-oy)/s};
+}
+const cellX=x=>bx+(x+.5)*cs, cellY=y=>by+(y+.5)*cs;
+
+function buildBoard(){
+  let s=skyBG(574)+cloud(-10,40,.7)+cloud(372,52,.6);
+  s+=`<defs><pattern id="straw" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M-2 8 Q8 2 18 8 T34 6" fill="none" stroke="#d3aa62" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M-2 22 Q10 15 20 21 T34 19" fill="none" stroke="#f5e1ae" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M4 30 Q14 25 22 29" fill="none" stroke="#c39a55" stroke-width="2" stroke-linecap="round"/>
+      <path d="M8 14 l9 -4 M20 27 l8 -3" stroke="#e9cc8f" stroke-width="2" stroke-linecap="round"/></pattern></defs>
+    <ellipse cx="180" cy="566" rx="170" ry="16" fill="#7aa86a" opacity=".5"/>
+    <rect x="8" y="66" width="344" height="498" rx="34" fill="#8c5d33" transform="translate(0 5)"/>
+    <rect x="8" y="66" width="344" height="498" rx="34" fill="#b98550"/>
+    <rect x="8" y="66" width="344" height="498" rx="34" fill="none" stroke="#d6a56a" stroke-width="6" stroke-dasharray="14 9" stroke-linecap="round" transform="translate(0 0)"/>
+    <rect x="12" y="70" width="336" height="490" rx="30" fill="none" stroke="#9a6a3a" stroke-width="3" stroke-dasharray="5 15" stroke-linecap="round"/>
+    <rect x="18" y="76" width="324" height="478" rx="26" fill="#e9cd93"/>
+    <rect x="18" y="76" width="324" height="478" rx="26" fill="url(#straw)"/>
+    <rect x="18" y="76" width="324" height="478" rx="26" fill="none" stroke="#b58649" stroke-width="5" opacity=".55"/>
+    <path d="M22 96 Q180 112 338 96" fill="none" stroke="#fff3cf" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+    <path d="M30 70 l-14 -16 M44 66 l-6 -18 M318 66 l8 -17 M334 72 l15 -13 M10 520 l-12 8 M350 512 l12 10" stroke="#a9763f" stroke-width="3.5" stroke-linecap="round"/>`;
+  for(let y=0;y<G.rows;y++) for(let x=0;x<G.cols;x++){
+    const X=cellX(x), Y=cellY(y), r=cs*.45;
+    s+=`<circle cx="${f1(X)}" cy="${f1(Y+1.5)}" r="${f1(r)}" fill="#f7e8c4" opacity=".85"/>
+      <circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(r)}" fill="#c9985a" opacity=".62"/>
+      <circle cx="${f1(X)}" cy="${f1(Y+cs*.03)}" r="${f1(r*.82)}" fill="#dcb374" opacity=".8"/>`;
+  }
+  $('gBg').innerHTML=s;
+}
+function birdR(){ return cs*.34; }
+function buildBirds(){
+  const r=birdR();
+  let s='';
+  G.birds.forEach((b,i)=>{
+    if(!alive[i]) return;
+    s+=`<g data-i="${i}" transform="translate(${f1(cellX(b.x))} ${f1(cellY(b.y))})"><g class="shk"><g class="bob in" style="animation-delay:${(-Math.random()*2.4).toFixed(2)}s">${bird(r,b.d,b.ci,'ok')}</g></g></g>`;
+  });
+  $('gBirds').innerHTML=s;
+  $('gFly').innerHTML='';
+  els=[];
+  $('gBirds').querySelectorAll('[data-i]').forEach(el=>els[+el.dataset.i]=el);
+}
+function setFace(i,face){
+  const el=els[i]; if(!el) return;
+  const inn=el.querySelector('.in'); if(!inn) return;
+  const b=G.birds[i]; inn.innerHTML=bird(birdR(),b.d,b.ci,face);
+}
+function updateCount(){
+  const n=G.birds.length-removed.length;
+  $('cntNum').textContent=n;
+  $('cntPill').classList.toggle('ok',n===0);
+}
+
+/* 媽媽鳥：小鳥飛走開心、撞到擔心 */
+function renderMom(face){
+  $('gMom').innerHTML=`<g transform="translate(50 606)"><g class="${mode==='win'?'hop':''}"><g transform="translate(0 -15)">${bird(19,1,0,face)}</g></g>${nest(1)}</g>`;
+}
+function momFace(face){
+  clearTimeout(momTimer); renderMom(face);
+  if(mode==='play') momTimer=setTimeout(()=>{ if(mode==='play') renderMom('ok'); },650);
+}
+
+/* 第 1 關：指一隻可以飛的小鳥 */
+function canFly(i){
+  const b=G.birds[i]; let x=b.x+DX[b.d], y=b.y+DY[b.d];
+  while(x>=0&&y>=0&&x<G.cols&&y<G.rows){ if(grid[y*G.cols+x]>=0) return false; x+=DX[b.d]; y+=DY[b.d]; }
+  return true;
+}
+function showHint(){
+  $('gHint').innerHTML='';
+  if(LV!==1||removed.length||mode!=='play') return;
+  const i=G.birds.findIndex((b,k)=>alive[k]&&canFly(k)); if(i<0) return;
+  const b=G.birds[i], X=cellX(b.x), Y=cellY(b.y);
+  $('gHint').innerHTML=`<g transform="translate(${f1(X)} ${f1(Y)})" pointer-events="none">
+    <circle class="ring" r="${f1(cs*.46)}" fill="none" stroke="#ec7f86" stroke-width="3"/>
+    <g transform="translate(6 8)"><g class="hand"><path d="M0 0 C-3 0 -5 2 -5 5 L-5 20 C-9 18 -14 19 -14 23 C-14 26 -10 30 -6 35 C-2 40 4 42 10 42 C18 42 22 36 22 29 L22 17 C22 14 19 13 17 14 C17 11 14 10 12 11 C12 8 9 7 7 8 L5 9 L5 5 C5 2 3 0 0 0Z" fill="#fff" stroke="#6b4a3a" stroke-width="2.2" stroke-linejoin="round"/></g></g></g>`;
+}
+
+/* ================= 動畫 ================= */
+const anims=new Map(); let raf=0;
+function loop(now){
+  raf=0;
+  anims.forEach((a,k)=>{ if(a(now)) anims.delete(k); });
+  if(anims.size) raf=requestAnimationFrame(loop);
+}
+function addAnim(k,fn){ anims.set(k,fn); if(!raf) raf=requestAnimationFrame(loop); }
+
+function launch(i){
+  const el=els[i], b=G.birds[i], X=cellX(b.x), Y=cellY(b.y), dx=DX[b.d], dy=DY[b.d];
+  els[i]=null;
+  $('gFly').appendChild(el);
+  const inn=el.querySelector('.in'); inn.classList.remove('bob'); inn.classList.add('fly');
+  inn.innerHTML=bird(birdR(),b.d,b.ci,'happy');
+  let t0=0;
+  addAnim('f'+i,now=>{
+    if(!t0) t0=now;
+    const t=(now-t0)/1000, dist=240*t+1700*t*t, wob=Math.sin(t*24)*2.5, k=1+Math.min(t,.35)*.5;
+    el.setAttribute('transform',`translate(${f1(X+dx*dist-dy*wob)} ${f1(Y+dy*dist+dx*wob)}) scale(${k.toFixed(2)})`);
+    if(dist>1000){ el.remove(); return true; }
+    return false;
+  });
+}
+function bumpAnim(i,k,blk){
+  const el=els[i], b=G.birds[i], X=cellX(b.x), Y=cellY(b.y), dx=DX[b.d], dy=DY[b.d];
+  const D=(k-1)*cs+cs*.24, T=280;
+  let t0=0, hit=false;
+  setFace(i,'bad');
+  addAnim('b'+i,now=>{
+    if(!t0) t0=now;
+    const t=Math.min(1,(now-t0)/T), off=Math.sin(Math.PI*t)*D;
+    if(els[i]===el) el.setAttribute('transform',`translate(${f1(X+dx*off)} ${f1(Y+dy*off)})`);
+    if(!hit&&t>=.5){ hit=true; const be=els[blk]; if(be){ const s=be.firstElementChild; s.classList.remove('on'); void s.getBoundingClientRect(); s.classList.add('on'); } }
+    if(t>=1){ setTimeout(()=>{ if(els[i]===el&&alive[i]) setFace(i,'ok'); },380); return true; }
+    return false;
+  });
+}
+
+/* ================= 點小鳥 ================= */
+function tryFly(i){
+  const b=G.birds[i]; let x=b.x+DX[b.d], y=b.y+DY[b.d], k=1, blk=-1;
+  while(x>=0&&y>=0&&x<G.cols&&y<G.rows){ const j=grid[y*G.cols+x]; if(j>=0){ blk=j; break; } x+=DX[b.d]; y+=DY[b.d]; k++; }
+  if(blk<0){
+    alive[i]=false; grid[b.y*G.cols+b.x]=-1; removed.push(i);
+    anims.delete('b'+i);
+    launch(i); SND.chirp(); $('gHint').innerHTML='';
+    updateCount(); saveProgress();
+    if(removed.length===G.birds.length) win(); else momFace('happy');
+  }else{
+    bumps++; bumpAnim(i,k,blk); SND.bump(); momFace('bad'); saveProgress();
+  }
+}
+$('gSvg').addEventListener('pointerdown',e=>{
+  if(mode!=='play') return;
+  const p=stageXY(e);
+  const x=Math.floor((p.x-bx)/cs), y=Math.floor((p.y-by)/cs);
+  if(x<0||y<0||x>=G.cols||y>=G.rows) return;
+  const i=grid[y*G.cols+x]; if(i<0) return;
+  e.preventDefault(); tryFly(i);
+},{passive:false});
+
+/* ================= 流程 ================= */
+function startLevel(L,fresh){
+  closeModals();
+  LV=L; G=genLevel(L); mode='play';
+  cs=Math.min(66,Math.floor(AW/G.cols),Math.floor(AH/G.rows));
+  bx=AX+(AW-cs*G.cols)/2; by=AY+(AH-cs*G.rows)/2;
+  alive=G.birds.map(()=>true); grid=new Array(G.cols*G.rows).fill(-1);
+  G.birds.forEach((b,i)=>grid[b.y*G.cols+b.x]=i);
+  removed=[]; bumps=0;
+  const p=S.p;
+  if(!fresh&&p&&p[0]===L){
+    bumps=+p[1]||0;
+    p.slice(2).forEach(i=>{ if(alive[i]){ alive[i]=false; const b=G.birds[i]; grid[b.y*G.cols+b.x]=-1; removed.push(i); } });
+    if(removed.length>=G.birds.length){ removed=[]; alive=G.birds.map(()=>true); G.birds.forEach((b,i)=>grid[b.y*G.cols+b.x]=i); bumps=0; }
+  }else{ S.p=null; persist(); }
+  anims.clear();
+  $('lvNum').textContent=L;
+  $('lvTag').textContent=DIFF[G.df];
+  $('lvPill').className='pill '+G.df;
+  $('endCard').classList.remove('on');
+  $('retryBtn').style.display='';
+  $('gFx').innerHTML='';
+  buildBoard(); buildBirds(); updateCount(); renderMom('ok'); showHint();
+  show('sGame');
+}
+function saveProgress(){ S.p=[LV,bumps,...removed]; persist(); }
+function win(){
+  mode='win'; clearTimeout(momTimer); SND.win();
+  S.p=null;
+  const old=getRec(LV), isNew=old==null||bumps<old;
+  if(isNew) setRec(LV,bumps);
+  if(LV>S.c) S.c=LV;
+  const firstCert=S.c>=MAXLV&&!S.ct;
+  if(firstCert) S.ct=shortDate();
+  persist();
+  renderMom('happy');
+  const heart=(x,y,k,d)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="heart" style="animation-delay:${d}s" d="M0 6 C-12 -4 -6 -14 0 -7 C6 -14 12 -4 0 6Z" fill="#f47c8c"/></g>`;
+  $('gFx').innerHTML=heart(90,400,1,0)+heart(270,300,.8,-.6)+heart(180,220,1.1,-1.2)+heart(110,200,.7,-.3)+heart(250,440,.9,-.9);
+  $('retryBtn').style.display='none';
+  setTimeout(()=>{
+    if(mode!=='win') return;
+    $('endCard').innerHTML=`<div class="eh">全部飛走了！</div>
+      <div class="len">第 ${LV} 關　${bumps?`撞到<b>${bumps}</b>次`:'<b class="pf">完美</b>'}${isNew&&old!=null?'<span class="newrec">新紀錄</span>':''}</div>
+      <div class="row"><button class="btn ghost small" id="endHome">回首頁</button>${LV>=MAXLV?'<button class="btn small" id="endNext">看證書</button>':'<button class="btn small" id="endNext">下一關</button>'}</div>`;
+    $('endHome').onclick=goTitle;
+    $('endNext').onclick=LV>=MAXLV?()=>showCert():()=>startLevel(LV+1,true);
+    if(firstCert) setTimeout(showCert,500);
+    $('endCard').classList.add('on');
+  },600);
+}
+function goTitle(){
+  closeModals(); mode='title'; anims.clear(); clearTimeout(momTimer);
+  updateTitle(); show('sTitle');
+}
+function nextLevel(){ return Math.min(MAXLV,S.c+1); }
+function updateTitle(){
+  const c=S.c, sp=S.p, done=c>=MAXLV;
+  $('bestRow').innerHTML=done?'所有的小鳥都飛走了！':c?`已經幫<b>${c}</b>群小鳥飛走`:'第一次來？從第 1 關開始吧！';
+  const goL=sp?sp[0]:nextLevel();
+  $('startBtn').textContent=done&&!sp?'看證書':c||sp?`繼續第 ${goL} 關`:'開始';
+  $('certBtn').style.display=done?'':'none';
+}
+function showList(){
+  const nx=nextLevel();
+  let h='';
+  for(let L=1;L<=nx;L++){
+    const rec=getRec(L), df=levelDiff(L), ci=(L*3)%BC.length;
+    const txt=rec==null?'新的':rec===0?'完美':'撞 '+rec;
+    h+=`<button class="lv${rec==null&&L===nx?' next':''}" data-l="${L}"><svg viewBox="0 0 34 34"><path d="M6 18 L1 13 L2 23Z" fill="${BC[ci][1]}"/><circle cx="16" cy="18" r="11" fill="${BC[ci][0]}"/><path d="M25 15 L32 18 L25 21Z" fill="${BEAK}"/><circle cx="16" cy="16" r="1.6" fill="${INK}"/><circle cx="23" cy="16" r="1.6" fill="${INK}"/></svg><b>${L}</b><span class="${rec===0?'pf':''}">${txt}</span></button>`;
+  }
+  $('lvGrid').innerHTML=h;
+  $('lvGrid').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{ const L=+b.dataset.l; startLevel(L,!(S.p&&S.p[0]===L)); });
+  $('listModal').classList.add('on');
+  const p=$('listModal').querySelector('.panel'); setTimeout(()=>{ p.scrollTop=p.scrollHeight; },0);
+}
+
+/* ================= 證書 ================= */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function drawCert(){
+  const d=S.ct||shortDate();
+  const FF='font-family="PingFang TC,Microsoft JhengHei,Noto Sans TC,sans-serif"';
+  const nm=S.n.trim();
+  const fb=(x,y,r,dd,ci)=>`<g transform="translate(${x} ${y})"><g class="fly">${bird(r,dd,ci,'happy')}</g></g>`;
+  $('certBox').innerHTML=`<svg viewBox="0 0 320 440">
+    <rect x="4" y="4" width="312" height="432" rx="22" fill="#fff8ee"/>
+    <rect x="4" y="4" width="312" height="432" rx="22" fill="none" stroke="#9fcbe4" stroke-width="6"/>
+    <rect x="16" y="16" width="288" height="408" rx="14" fill="none" stroke="#9fcbe4" stroke-width="2" stroke-dasharray="6 5"/>
+    <path d="M40 66 C90 40 230 40 280 66" fill="none" stroke="#e9c39b" stroke-width="3" stroke-linecap="round"/>
+    <text x="160" y="58" text-anchor="middle" font-size="13" fill="#b58d6b" letter-spacing="6" ${FF}>CERTIFICATE</text>
+    <text x="160" y="100" text-anchor="middle" font-size="30" font-weight="bold" fill="#d9606a" letter-spacing="4" ${FF}>飛行大師證書</text>
+    <text x="160" y="136" text-anchor="middle" font-size="20" font-weight="bold" fill="#6b4a3a" letter-spacing="2" ${FF}>${nm?esc(nm):'＿＿＿＿＿'}</text>
+    <path d="M90 144 H230" stroke="#e8c9a8" stroke-width="2" stroke-linecap="round"/>
+    <text x="160" y="170" text-anchor="middle" font-size="14" fill="#8a5a3c" letter-spacing="1" ${FF}>恭喜你耐心幫助</text>
+    <text x="160" y="198" text-anchor="middle" font-size="22" font-weight="bold" fill="#d9606a" letter-spacing="2" ${FF}>全部 5000 群小鳥</text>
+    <text x="160" y="222" text-anchor="middle" font-size="13.5" fill="#8a5a3c" letter-spacing="1" ${FF}>都飛向了天空！</text>
+    ${fb(70,262,13,0,1)}${fb(250,258,13,1,2)}${fb(112,250,10,3,3)}${fb(210,246,10,0,4)}
+    <g transform="translate(160 312)"><g transform="translate(0 -20)">${bird(24,1,0,'happy')}</g>${nest(1.2)}</g>
+    <text x="40" y="370" font-size="12.5" fill="#a08572" ${FF}>頒發日期</text>
+    <text x="40" y="392" font-size="16" font-weight="bold" fill="#6b4a3a" ${FF}>${esc(d)}</text>
+    <g transform="translate(250 378) rotate(-12)">
+      <circle r="34" fill="none" stroke="#e8705e" stroke-width="3"/><circle r="28" fill="none" stroke="#e8705e" stroke-width="1.4"/>
+      <text y="-4" text-anchor="middle" font-size="12" font-weight="bold" fill="#e8705e" letter-spacing="1" ${FF}>小鳥</text>
+      <text y="13" text-anchor="middle" font-size="12" font-weight="bold" fill="#e8705e" letter-spacing="1" ${FF}>飛行認證</text>
+    </g>
+  </svg>`;
+}
+function showCert(){
+  $('nameIn').value=S.n;
+  drawCert();
+  $('certModal').classList.add('on');
+}
+$('nameIn').addEventListener('input',()=>{ S.n=$('nameIn').value.slice(0,10); persist(); drawCert(); });
+
+/* ================= 聲音：WebAudio 現場合成，音樂和音效分開；靜音模式也能播放 ================= */
+const SND=(()=>{
+  let ctx=null, master, music, sfx, timer=null, nextT=0, step=0, silent=null, silentURL='';
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  // 輕快的 G-C-D 小曲，每格是八分音符
+  const MEL=[
+    67,0,71,74, 72,71,69,0,  71,0,67,0, 69,71,72,0,  74,0,76,74, 72,0,71,69,  71,0,0,0, 67,0,0,0,
+    72,0,76,79, 76,74,72,0,  74,0,71,0, 72,74,76,0,  74,72,71,69, 67,69,71,0,  67,0,62,0, 67,0,0,0
+  ];
+  const ROOT=[43,43,48,43, 48,43,50,43];
+  const BPM=120, ST=60/BPM/2, MV=.5, FV=.9;
+  function setSession(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} }
+  setSession();
+  function tone(t,f,dur,type,vol,dest,slide){
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.setValueAtTime(f,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t+dur+.03);
+  }
+  let noiseBuf=null;
+  function hat(t,vol){
+    if(!noiseBuf){ noiseBuf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.05),ctx.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+    const s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+    s.buffer=noiseBuf; f.type='highpass'; f.frequency.value=7000;
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+.04);
+    s.connect(f); f.connect(g); g.connect(music); s.start(t);
+  }
+  function playStep(i,t){
+    const bar=Math.floor(i/8)%8, b=i%8, m=MEL[i%MEL.length];
+    if(m){ tone(t,hz(m),ST*1.5,'triangle',.11,music); tone(t,hz(m+12),ST*1.1,'sine',.025,music); }
+    const r=ROOT[bar], bn=[r,0,r+7,0,r+12,0,r+7,0][b];
+    if(bn) tone(t,hz(bn),ST*1.3,'triangle',.14,music);
+    if(b===0||b===4) tone(t,140,.11,'sine',.16,music,50);
+    if(b%2===1) hat(t,.04);
+    if(b===2||b===6) [r+24,r+28,r+31].forEach(n=>tone(t,hz(n),ST*.9,'sine',.014,music));
+  }
+  function tick(){ while(nextT<ctx.currentTime+.15){ playStep(step,nextT); step=(step+1)%MEL.length; nextT+=ST; } }
+  function startMusic(){ if(!ctx||!S.m||timer||document.hidden) return; nextT=ctx.currentTime+.08; step=0; timer=setInterval(tick,25); }
+  function stopMusic(){ if(timer){ clearInterval(timer); timer=null; } }
+  /* 舊版 iOS：播一段迴圈的無聲音訊，讓頁面變成「媒體播放」，WebAudio 就不受靜音開關影響 */
+  function makeSilent(){
+    const sr=8000, n=sr/2, buf=new Uint8Array(44+n), dv=new DataView(buf.buffer);
+    const w=(o,s)=>{ for(let i=0;i<s.length;i++) buf[o+i]=s.charCodeAt(i); };
+    w(0,'RIFF'); dv.setUint32(4,36+n,true); w(8,'WAVE'); w(12,'fmt '); dv.setUint32(16,16,true);
+    dv.setUint16(20,1,true); dv.setUint16(22,1,true); dv.setUint32(24,sr,true); dv.setUint32(28,sr,true);
+    dv.setUint16(32,1,true); dv.setUint16(34,8,true); w(36,'data'); dv.setUint32(40,n,true);
+    buf.fill(128,44);
+    let s=''; for(let i=0;i<buf.length;i++) s+=String.fromCharCode(buf[i]);
+    return 'data:audio/wav;base64,'+btoa(s);
+  }
+  function keepMediaPlaying(){
+    try{
+      if(!silent){
+        silentURL=silentURL||makeSilent();
+        silent=document.createElement('audio');
+        silent.setAttribute('playsinline',''); silent.setAttribute('webkit-playsinline','');
+        silent.loop=true; silent.preload='auto'; silent.src=silentURL;
+      }
+      if((S.m||S.f)&&!document.hidden){ const pr=silent.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+      else silent.pause();
+    }catch(e){}
+  }
+  function unlockAudio(){
+    setSession();
+    if(!ctx){
+      const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+      try{ ctx=new AC(); }catch(e){ return; }
+      master=ctx.createGain(); master.gain.value=1; master.connect(ctx.destination);
+      music=ctx.createGain(); music.gain.value=S.m?MV:0; music.connect(master);
+      sfx=ctx.createGain(); sfx.gain.value=S.f?FV:0; sfx.connect(master);
+    }
+    if(ctx.state==='suspended'&&!document.hidden){ try{ ctx.resume(); }catch(e){} }
+    try{ const b=ctx.createBuffer(1,1,22050), s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e){}
+    keepMediaPlaying();
+    startMusic();
+  }
+  const ok=()=>ctx&&S.f&&ctx.state==='running';
+  return {
+    unlock:unlockAudio,
+    toggleMusic(){
+      S.m=!S.m; persist();
+      if(ctx){ music.gain.setTargetAtTime(S.m?MV:0,ctx.currentTime,.03); if(S.m) startMusic(); else stopMusic(); }
+      keepMediaPlaying();
+    },
+    toggleSfx(){
+      S.f=!S.f; persist();
+      if(ctx) sfx.gain.setTargetAtTime(S.f?FV:0,ctx.currentTime,.03);
+      keepMediaPlaying();
+    },
+    pause(){ stopMusic(); if(ctx&&ctx.state==='running') ctx.suspend(); if(silent) silent.pause(); },
+    resume(){ setSession(); if(ctx&&ctx.state==='suspended') ctx.resume(); keepMediaPlaying(); startMusic(); },
+    tap(){ if(ok()){ const t=ctx.currentTime; tone(t,1046,.06,'sine',.16,sfx); tone(t+.03,1568,.06,'sine',.09,sfx); } },
+    chirp(){ if(ok()){ const t=ctx.currentTime, b=1700+Math.random()*500; tone(t,b,.07,'sine',.2,sfx,b*1.5); tone(t+.08,b*1.1,.06,'sine',.14,sfx,b*1.7); } },
+    bump(){ if(ok()){ const t=ctx.currentTime; tone(t,330,.15,'triangle',.3,sfx,150); } },
+    win(){
+      if(!ok()) return;
+      const t=ctx.currentTime;
+      if(S.m){ music.gain.setTargetAtTime(.1,t,.05); music.gain.setTargetAtTime(MV,t+2,.4); }
+      [72,76,79,84].forEach((m,i)=>{ tone(t+i*.1,hz(m),.28,'triangle',.12,sfx); tone(t+i*.1,hz(m+12),.3,'sine',.06,sfx); });
+      [2000,2300,2600].forEach((f,i)=>tone(t+.5+i*.09,f,.07,'sine',.12,sfx,f*1.4));
+    }
+  };
+})();
+
+/* ================= 畫面切換 ================= */
+function show(id){ document.querySelectorAll('#main .screen').forEach(s=>s.classList.toggle('on',s.id===id)); }
+function closeModals(){ document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on')); }
+
+/* ================= 畫面大小：場景不變形，多的地方給背景 ================= */
+function layout(){
+  const W=window.innerWidth, H=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  const cs2=getComputedStyle($('probe'));
+  const st0=parseFloat(cs2.paddingTop)||0, sb=parseFloat(cs2.paddingBottom)||0;
+  const s=Math.min(W/360,(H-st0-sb)/640);
+  const ox=(W-360*s)/2, oy=st0+((H-st0-sb)-640*s)/2;
+  const r=document.documentElement.style;
+  r.setProperty('--s',s); r.setProperty('--ox',ox+'px'); r.setProperty('--oy',oy+'px');
+  window.scrollTo(0,0);
+}
+
+/* ================= 事件 ================= */
+$('startBtn').onclick=()=>{ if(S.p) startLevel(S.p[0],false); else if(S.c>=MAXLV) showCert(); else startLevel(nextLevel(),true); };
+$('certBtn').onclick=showCert;
+$('certClose').onclick=()=>$('certModal').classList.remove('on');
+$('listBtn').onclick=showList;
+$('listClose').onclick=()=>$('listModal').classList.remove('on');
+['listModal','certModal'].forEach(id=>$(id).addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('.panel'))) $(id).classList.remove('on'); }));
+$('homeBtn').onclick=goTitle;
+$('retryBtn').onclick=()=>{ if(mode==='play') startLevel(LV,true); };
+
+/* 音樂、音效按鈕 */
+const MUS=on=>`<svg viewBox="0 0 24 24"><path d="M9 17 V6 L19 4 V15" fill="none" stroke="${on?'#ec7f86':'#c9b8ac'}" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="7" cy="17.5" rx="3" ry="2.4" fill="${on?'#ec7f86':'#c9b8ac'}"/><ellipse cx="17" cy="15.5" rx="3" ry="2.4" fill="${on?'#ec7f86':'#c9b8ac'}"/>${on?'':'<path d="M4 4 L20 20" stroke="#b9a89c" stroke-width="2.2" stroke-linecap="round"/>'}</svg>`;
+const SPK=on=>`<svg viewBox="0 0 24 24"><path d="M4 9 H8 L13 5 V19 L8 15 H4Z" fill="${on?'#ec7f86':'#c9b8ac'}"/>${on
+  ?'<path d="M16 9 Q18.5 12 16 15 M18.5 6.5 Q22.5 12 18.5 17.5" fill="none" stroke="#ec7f86" stroke-width="2" stroke-linecap="round"/>'
+  :'<path d="M16.5 9.5 L21.5 14.5 M21.5 9.5 L16.5 14.5" stroke="#b9a89c" stroke-width="2.2" stroke-linecap="round"/>'}</svg>`;
+function drawSnd(){ ['musT','musG'].forEach(id=>$(id).innerHTML=MUS(S.m)); ['sfxT','sfxG'].forEach(id=>$(id).innerHTML=SPK(S.f)); }
+['musT','musG'].forEach(id=>$(id).addEventListener('click',e=>{ e.stopPropagation(); SND.unlock(); SND.toggleMusic(); drawSnd(); SND.tap(); }));
+['sfxT','sfxG'].forEach(id=>$(id).addEventListener('click',e=>{ e.stopPropagation(); SND.unlock(); SND.toggleSfx(); drawSnd(); SND.tap(); }));
+document.addEventListener('pointerdown',()=>SND.unlock(),true);
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); if(b&&!b.classList.contains('sndbtn')) SND.tap(); },true);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) SND.pause(); else SND.resume(); });
+drawSnd();
+
+/* ================= 禁止縮放、下拉重整 ================= */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchstart',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+document.addEventListener('touchmove',e=>{ if(e.touches.length>1||!(e.target.closest&&e.target.closest('.panel'))) e.preventDefault(); },{passive:false});
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now();
+  if(now-lastTouchEnd<350&&!(e.target.closest&&e.target.closest('input'))) e.preventDefault();
+  lastTouchEnd=now;
+},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('wheel',e=>{ if(e.ctrlKey) e.preventDefault(); },{passive:false});
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key)) e.preventDefault(); });
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ================= 開始 ================= */
+buildTitle();
+layout();
+window.addEventListener('resize',layout);
+window.addEventListener('orientationchange',()=>setTimeout(layout,200));
+if(window.visualViewport) window.visualViewport.addEventListener('resize',layout);
+updateTitle();
+}
+</script>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
