@@ -125,6 +125,13 @@
   .nameIn{width:82%;font-size:16px;padding:7px 12px;border:2.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);
     text-align:center;margin-bottom:10px;outline:none;user-select:text;-webkit-user-select:text;font-weight:bold}
   .nameIn:focus{border-color:var(--accent)}
+  .certgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
+  .cg{background:#fff;border:2.5px solid var(--line);border-radius:16px;padding:6px 4px 6px;display:flex;flex-direction:column;align-items:center;
+    box-shadow:0 3px 0 var(--line);color:var(--ink);cursor:pointer}
+  .cg svg{width:62px;height:82px;display:block}
+  .cg b{font-size:13px;margin-top:3px;line-height:1.2}
+  .cg.lock{cursor:default;background:#f4ece2;box-shadow:0 3px 0 #e6d8c6}
+  .cg.lock b{color:#a08572}
 </style>
 </head>
 <body>
@@ -148,7 +155,7 @@
       <button class="btn" id="startBtn">開始</button>
       <div class="minirow"><button class="chipbtn" id="listBtn"><svg viewBox="0 0 40 40" id="chipNest"></svg>鳥巢</button><button class="chipbtn" id="certBtn" style="display:none"><svg viewBox="0 0 40 40"><rect x="7" y="6" width="26" height="30" rx="3" fill="#fff6e4" stroke="#e7b75a" stroke-width="2.5"/><circle cx="20" cy="18" r="6" fill="#ffd1dc"/><path d="M12 28 H28" stroke="#e7b75a" stroke-width="2.5" stroke-linecap="round"/></svg>證書</button></div>
     </div>
-    <div class="ver">版本 2026.12.13 11:30</div>
+    <div class="ver">版本 2026.12.14 09:55</div>
   </section>
 
   <!-- 遊戲 -->
@@ -176,9 +183,17 @@
 
 <!-- 證書 -->
 <div class="modal" id="certModal"><div class="stage"><div class="panel">
-  <input class="nameIn" id="nameIn" maxlength="10" placeholder="寫上你的名字" autocomplete="off">
-  <div class="certwrap" id="certBox"></div>
-  <div class="row" style="margin-top:12px"><button class="btn small" id="certClose">關閉</button></div>
+  <div id="certListView">
+    <h2>證書</h2>
+    <p>收集所有的證書吧</p>
+    <div class="certgrid" id="certGrid"></div>
+    <div class="row"><button class="btn small" id="certClose">關閉</button></div>
+  </div>
+  <div id="certDetailView" style="display:none">
+    <input class="nameIn" id="nameIn" maxlength="10" placeholder="寫上你的名字" autocomplete="off">
+    <div class="certwrap" id="certBox"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="certBack">返回</button><button class="btn small" id="certClose2">關閉</button></div>
+  </div>
 </div></div></div>
 
 <script>
@@ -187,6 +202,8 @@ const $ = id=>document.getElementById(id);
 const DEMO=false;
 const KEY=DEMO?'bird-fly-demo':'bird-fly';
 const MAXLV=5000;
+/* 證書：第 100 關，之後每 250 關一張（250、500、…、5000） */
+const CERTS=[100]; for(let m=250;m<=MAXLV;m+=250) CERTS.push(m);
 const f1=v=>(+v).toFixed(1);
 const INK='#4b4566', BEAK='#f5b04c', BLUSH='#f7a9a0';
 
@@ -320,23 +337,31 @@ function buildTitle(){
 
 /* ================= 存檔：單一 key，帶版本 v ================= */
 /* {v:1, c:已過到第幾關, r:每關最少撞到次數（一關一個字元，0-9a-z，"." 表示沒玩過）,
-    p:[關卡, 撞到次數, 已飛走的小鳥編號...], m:0 音樂關, f:0 音效關, ct:證書日期, n:名字} */
+    p:[關卡, 撞到次數, 已飛走的小鳥編號...], m:0 音樂關, f:0 音效關, cd:各張證書的日期（逗號分隔，依序對應 CERTS，空的表示還沒拿到）, n:名字}
+    舊版 ct = 單張證書日期（第 5000 關），讀檔時轉成 cd */
 function shortDate(){ const t=new Date(); return `${t.getFullYear()}/${t.getMonth()+1}/${t.getDate()}`; }
 function loadSave(){
   let o=null; try{ o=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   if(!o||typeof o!=='object') o={};
   const s={c:Math.max(0,Math.min(MAXLV,+o.c||0)), r:typeof o.r==='string'?o.r:'', p:Array.isArray(o.p)&&o.p.length>=2?o.p:null,
-    m:o.m!==0, f:o.f!==0, ct:typeof o.ct==='string'?o.ct:'', n:typeof o.n==='string'?o.n:''};
+    m:o.m!==0, f:o.f!==0, ct:typeof o.ct==='string'?o.ct:'', cd:typeof o.cd==='string'?o.cd.split(','):[], n:typeof o.n==='string'?o.n:''};
   if(DEMO&&!o.v){ const R=rng(5); s.c=MAXLV; s.r=Array.from({length:MAXLV},()=>Math.floor(R()*R()*4).toString(36)).join(''); s.ct=shortDate(); }
   return s;
 }
 const S=loadSave();
+/* 發證書：已達成但還沒日期的補上日期，回傳最新發出的那張（沒有就 -1） */
+function awardCerts(){
+  let last=-1;
+  CERTS.forEach((m,i)=>{ if(S.c>=m&&!S.cd[i]){ S.cd[i]=S.ct||shortDate(); last=i; } });
+  return last;
+}
+if(awardCerts()>=0||S.ct){ S.ct=''; }
 function persist(){
   const o={v:1,c:S.c,r:S.r};
   if(S.p) o.p=S.p;
   if(!S.m) o.m=0;
   if(!S.f) o.f=0;
-  if(S.ct) o.ct=S.ct;
+  if(S.cd.some(Boolean)){ const a=S.cd.slice(0,CERTS.length); while(a.length&&!a[a.length-1]) a.pop(); o.cd=a.join(','); }
   if(S.n) o.n=S.n;
   try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){}
 }
@@ -522,8 +547,7 @@ function win(){
   const old=getRec(LV), isNew=old==null||bumps<old;
   if(isNew) setRec(LV,bumps);
   if(LV>S.c) S.c=LV;
-  const firstCert=S.c>=MAXLV&&!S.ct;
-  if(firstCert) S.ct=shortDate();
+  const newCert=awardCerts();
   persist();
   renderMom('happy');
   const heart=(x,y,k,d)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="heart" style="animation-delay:${d}s" d="M0 6 C-12 -4 -6 -14 0 -7 C6 -14 12 -4 0 6Z" fill="#f47c8c"/></g>`;
@@ -535,8 +559,8 @@ function win(){
       <div class="len">第 ${LV} 關　${bumps?`撞到<b>${bumps}</b>次`:'<b class="pf">完美</b>'}${isNew&&old!=null?'<span class="newrec">新紀錄</span>':''}</div>
       <div class="row"><button class="btn ghost small" id="endHome">回首頁</button>${LV>=MAXLV?'<button class="btn small" id="endNext">看證書</button>':'<button class="btn small" id="endNext">下一關</button>'}</div>`;
     $('endHome').onclick=goTitle;
-    $('endNext').onclick=LV>=MAXLV?()=>showCert():()=>startLevel(LV+1,true);
-    if(firstCert) setTimeout(showCert,500);
+    $('endNext').onclick=LV>=MAXLV?()=>showCerts():()=>startLevel(LV+1,true);
+    if(newCert>=0) setTimeout(()=>{ if(mode==='win') showCertDetail(newCert); },500);
     $('endCard').classList.add('on');
   },600);
 }
@@ -550,7 +574,7 @@ function updateTitle(){
   $('bestRow').innerHTML=done?'所有的小鳥都飛走了！':c?`已經幫<b>${c}</b>群小鳥飛走`:'第一次來？從第 1 關開始吧！';
   const goL=sp?sp[0]:nextLevel();
   $('startBtn').textContent=done&&!sp?'看證書':c||sp?`繼續第 ${goL} 關`:'開始';
-  $('certBtn').style.display=done?'':'none';
+  $('certBtn').style.display=c>=CERTS[0]?'':'none';
 }
 function showList(){
   const nx=nextLevel();
@@ -568,25 +592,27 @@ function showList(){
 
 /* ================= 證書 ================= */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function drawCert(){
-  const d=S.ct||shortDate();
+let certIdx=0;
+const certTitle=m=>m>=MAXLV?'飛行大師證書':m>=2500?'飛行專家證書':m>=1000?'飛行高手證書':m>=250?'飛行達人證書':'飛行新手證書';
+function drawCert(i){
+  const m=CERTS[i], d=S.cd[i]||shortDate(), all=m>=MAXLV;
   const FF='font-family="PingFang TC,Microsoft JhengHei,Noto Sans TC,sans-serif"';
   const nm=S.n.trim();
-  const fb=(x,y,r,dd,ci)=>`<g transform="translate(${x} ${y})"><g class="fly">${bird(r,dd,ci,'happy')}</g></g>`;
+  const fb=(x,y,r,dd,ci)=>`<g transform="translate(${x} ${y})"><g class="fly">${bird(r,dd,ci%BC.length,'happy')}</g></g>`;
   $('certBox').innerHTML=`<svg viewBox="0 0 320 440">
     <rect x="4" y="4" width="312" height="432" rx="22" fill="#fff8ee"/>
     <rect x="4" y="4" width="312" height="432" rx="22" fill="none" stroke="#9fcbe4" stroke-width="6"/>
     <rect x="16" y="16" width="288" height="408" rx="14" fill="none" stroke="#9fcbe4" stroke-width="2" stroke-dasharray="6 5"/>
     <path d="M40 66 C90 40 230 40 280 66" fill="none" stroke="#e9c39b" stroke-width="3" stroke-linecap="round"/>
     <text x="160" y="58" text-anchor="middle" font-size="13" fill="#b58d6b" letter-spacing="6" ${FF}>CERTIFICATE</text>
-    <text x="160" y="100" text-anchor="middle" font-size="30" font-weight="bold" fill="#d9606a" letter-spacing="4" ${FF}>飛行大師證書</text>
+    <text x="160" y="100" text-anchor="middle" font-size="30" font-weight="bold" fill="#d9606a" letter-spacing="4" ${FF}>${certTitle(m)}</text>
     <text x="160" y="136" text-anchor="middle" font-size="20" font-weight="bold" fill="#6b4a3a" letter-spacing="2" ${FF}>${nm?esc(nm):'＿＿＿＿＿'}</text>
     <path d="M90 144 H230" stroke="#e8c9a8" stroke-width="2" stroke-linecap="round"/>
     <text x="160" y="170" text-anchor="middle" font-size="14" fill="#8a5a3c" letter-spacing="1" ${FF}>恭喜你耐心幫助</text>
-    <text x="160" y="198" text-anchor="middle" font-size="22" font-weight="bold" fill="#d9606a" letter-spacing="2" ${FF}>全部 5000 群小鳥</text>
-    <text x="160" y="222" text-anchor="middle" font-size="13.5" fill="#8a5a3c" letter-spacing="1" ${FF}>都飛向了天空！</text>
-    ${fb(70,262,13,0,1)}${fb(250,258,13,1,2)}${fb(112,250,10,3,3)}${fb(210,246,10,0,4)}
-    <g transform="translate(160 312)"><g transform="translate(0 -20)">${bird(24,1,0,'happy')}</g>${nest(1.2)}</g>
+    <text x="160" y="198" text-anchor="middle" font-size="22" font-weight="bold" fill="#d9606a" letter-spacing="2" ${FF}>${all?'全部 ':''}${m} 群小鳥</text>
+    <text x="160" y="222" text-anchor="middle" font-size="13.5" fill="#8a5a3c" letter-spacing="1" ${FF}>${all?'都':''}飛向了天空！</text>
+    ${fb(70,262,13,0,i+1)}${fb(250,258,13,1,i+2)}${fb(112,250,10,3,i+3)}${fb(210,246,10,0,i+4)}
+    <g transform="translate(160 312)"><g transform="translate(0 -20)">${bird(24,1,i%BC.length,'happy')}</g>${nest(1.2)}</g>
     <text x="40" y="370" font-size="12.5" fill="#a08572" ${FF}>頒發日期</text>
     <text x="40" y="392" font-size="16" font-weight="bold" fill="#6b4a3a" ${FF}>${esc(d)}</text>
     <g transform="translate(250 378) rotate(-12)">
@@ -596,12 +622,33 @@ function drawCert(){
     </g>
   </svg>`;
 }
-function showCert(){
+/* 證書列表：拿到的顯示縮圖，還沒拿到的一律是黑影加問號，不顯示條件 */
+function showCertList(){
+  let h='';
+  CERTS.forEach((m,i)=>{
+    if(S.cd[i]){
+      h+=`<button class="cg" data-i="${i}"><svg viewBox="0 0 60 80"><rect x="2" y="2" width="56" height="76" rx="7" fill="#fff8ee" stroke="#9fcbe4" stroke-width="3"/><rect x="7" y="7" width="46" height="66" rx="4" fill="none" stroke="#9fcbe4" stroke-width="1" stroke-dasharray="3 2.5"/><path d="M14 17 H46" stroke="#e9c39b" stroke-width="2.4" stroke-linecap="round"/><g transform="translate(30 40)">${bird(11,1,i%BC.length,'happy')}</g><path d="M17 62 H43" stroke="#e8c9a8" stroke-width="2" stroke-linecap="round"/></svg><b>${certTitle(m).replace('證書','')}</b></button>`;
+    }else{
+      h+=`<div class="cg lock"><svg viewBox="0 0 60 80"><rect x="2" y="2" width="56" height="76" rx="7" fill="#3b3550"/><text x="30" y="52" text-anchor="middle" font-size="40" font-weight="bold" fill="#8f89a8" font-family="PingFang TC,Microsoft JhengHei,Noto Sans TC,sans-serif">?</text></svg><b>？？？</b></div>`;
+    }
+  });
+  $('certGrid').innerHTML=h;
+  $('certGrid').querySelectorAll('.cg[data-i]').forEach(b=>b.onclick=()=>showCertDetail(+b.dataset.i));
+  $('certListView').style.display=''; $('certDetailView').style.display='none';
+}
+function showCertDetail(i){
+  certIdx=i;
   $('nameIn').value=S.n;
-  drawCert();
+  drawCert(i);
+  $('certListView').style.display='none'; $('certDetailView').style.display='';
   $('certModal').classList.add('on');
 }
-$('nameIn').addEventListener('input',()=>{ S.n=$('nameIn').value.slice(0,10); persist(); drawCert(); });
+function showCerts(){
+  showCertList();
+  $('certModal').classList.add('on');
+  $('certModal').querySelector('.panel').scrollTop=0;
+}
+$('nameIn').addEventListener('input',()=>{ S.n=$('nameIn').value.slice(0,10); persist(); drawCert(certIdx); });
 
 /* ================= 聲音：WebAudio 現場合成，音樂和音效分開；靜音模式也能播放 ================= */
 const SND=(()=>{
@@ -727,9 +774,10 @@ function layout(){
 }
 
 /* ================= 事件 ================= */
-$('startBtn').onclick=()=>{ if(S.p) startLevel(S.p[0],false); else if(S.c>=MAXLV) showCert(); else startLevel(nextLevel(),true); };
-$('certBtn').onclick=showCert;
-$('certClose').onclick=()=>$('certModal').classList.remove('on');
+$('startBtn').onclick=()=>{ if(S.p) startLevel(S.p[0],false); else if(S.c>=MAXLV) showCerts(); else startLevel(nextLevel(),true); };
+$('certBtn').onclick=showCerts;
+$('certClose').onclick=$('certClose2').onclick=()=>$('certModal').classList.remove('on');
+$('certBack').onclick=showCertList;
 $('listBtn').onclick=showList;
 $('listClose').onclick=()=>$('listModal').classList.remove('on');
 ['listModal','certModal'].forEach(id=>$(id).addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('.panel'))) $(id).classList.remove('on'); }));
